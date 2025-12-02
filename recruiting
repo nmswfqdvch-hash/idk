@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Candidate Pipeline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-alt: #020617;
+      --panel: #020617;
+      --card: #0b1220;
+      --accent: #f97316;
+      --accent-soft: rgba(249,115,22,0.1);
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 18px 35px rgba(0,0,0,0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1f2937 0, #020617 40%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1400px;
+      background: linear-gradient(145deg, #020617, #020617 45%, #030712);
+      border-radius: 24px;
+      border: 1px solid #111827;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 16px 22px;
+      border-bottom: 1px solid #111827;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .app-title {
+      font-weight: 650;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-title-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(15,118,110,0.15);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #67e8f9;
+      border: 1px solid rgba(45,212,191,0.4);
+    }
+
+    header .spacer {
+      flex: 1;
+    }
+
+    .search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-wrapper input {
+      background: #020617;
+      border-radius: var(--radius-pill);
+      border: 1px solid #1f2937;
+      padding: 8px 32px 8px 36px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      min-width: 230px;
+    }
+
+    .search-wrapper input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .tag-pill {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid #1f2937;
+      background: rgba(15,23,42,0.9);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 10px;
+    }
+
+    .tag-pill span {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(249,115,22,0.7);
+      box-shadow: 0 0 10px rgba(249,115,22,0.45);
+    }
+
+    .btn {
+      border-radius: var(--radius-pill);
+      border: none;
+      padding: 8px 14px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: radial-gradient(circle at top left, #fb923c, #ea580c 45%, #c2410c);
+      color: #111827;
+      box-shadow: 0 8px 20px rgba(249,115,22,0.35);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(249,115,22,0.45);
+    }
+
+    .btn-outline {
+      background: rgba(15,23,42,0.8);
+      color: var(--muted);
+      border: 1px solid #1f2937;
+    }
+
+    .btn-outline:hover {
+      background: rgba(15,23,42,1);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.8);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .main {
+      display: flex;
+      flex: 1;
+      min-height: 520px;
+      max-height: calc(100vh - 90px);
+      overflow: hidden;
+    }
+
+    .board {
+      flex: 2;
+      padding: 16px 16px 18px 18px;
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border-right: 1px solid #111827;
+    }
+
+    .column {
+      background: rgba(15,23,42,0.85);
+      border-radius: 16px;
+      border: 1px solid #111827;
+      min-width: 190px;
+      max-width: 260px;
+      padding: 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(10px);
+    }
+
+    .column-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .column-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .column-count {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: rgba(15,23,42,0.9);
+    }
+
+    .column-body {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .column-body.empty::before {
+      content: "Drop candidates here";
+      font-size: 11px;
+      color: #4b5563;
+      text-align: center;
+      padding: 10px 5px 4px;
+      border-radius: 10px;
+      border: 1px dashed #1f2937;
+    }
+
+    .column.drop-target {
+      outline: 1px dashed var(--accent);
+      outline-offset: 0;
+      background: linear-gradient(135deg, rgba(249,115,22,0.06), rgba(15,23,42,0.95));
+    }
+
+    .candidate-card {
+      background: radial-gradient(circle at top left, rgba(249,115,22,0.15), #020617);
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      padding: 8px 9px;
+      font-size: 12px;
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 10px 18px rgba(15,23,42,0.7);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border 0.1s ease;
+    }
+
+    .candidate-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(249,115,22,0.7);
+      box-shadow: 0 14px 28px rgba(15,23,42,0.85);
+    }
+
+    .candidate-card.dragging {
+      opacity: 0.7;
+      box-shadow: 0 12px 24px rgba(249,115,22,0.4);
+    }
+
+    .candidate-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .candidate-name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .candidate-role {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .candidate-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .candidate-chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.4);
+      font-size: 10px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .candidate-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(74,222,128,0.8);
+      box-shadow: 0 0 8px rgba(74,222,128,0.5);
+    }
+
+    .candidate-tag {
+      font-size: 10px;
+      color: #9ca3af;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid #111827;
+    }
+
+    .detail-panel {
+      flex: 1.2;
+      padding: 14px 16px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at top left, rgba(249,115,22,0.12), #020617);
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .detail-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+    }
+
+    .detail-empty {
+      flex: 1;
+      border-radius: 16px;
+      border: 1px dashed #1f2937;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.7), rgba(15,23,42,1));
+      text-align: center;
+      padding: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .detail-empty-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15,23,42,0.9);
+      font-size: 18px;
+    }
+
+    .detail-body {
+      flex: 1;
+      border-radius: 16px;
+      border: 1px solid #111827;
+      background: rgba(15,23,42,0.98);
+      padding: 12px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 12px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      margin-bottom: 4px;
+    }
+
+    .candidate-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .candidate-header-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .candidate-header-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .candidate-header-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: #020617;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(249,115,22,0.7);
+    }
+
+    .status-select {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 11px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 6px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      background: #020617;
+      border-radius: 9px;
+      border: 1px solid #1f2937;
+      padding: 6px 8px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      resize: vertical;
+      min-height: 0;
+    }
+
+    .field textarea {
+      min-height: 46px;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: #4b5563;
+    }
+
+    .questions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .question-block {
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      padding: 7px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .question-label {
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .question-index {
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+
+    .question-note {
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #111827;
+      padding: 5px 7px;
+      color: var(--text);
+      font-size: 12px;
+      min-height: 40px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .questions-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+
+    .questions-toolbar small {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .badge-soft {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(249,115,22,0.16);
+      border: 1px solid rgba(249,115,22,0.5);
+      color: #fed7aa;
+    }
+
+    .footnote {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal {
+      background: #020617;
+      border-radius: 18px;
+      border: 1px solid #1f2937;
+      padding: 16px 16px 14px;
+      width: 100%;
+      max-width: 430px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      border-radius: 999px;
+      width: 22px;
+      height: 22px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-body {
+      max-height: 60vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 950px) {
+      header {
+        flex-wrap: wrap;
+      }
+      .main {
+        flex-direction: column;
+        max-height: none;
+      }
+      .board {
+        border-right: none;
+        border-bottom: 1px solid #111827;
+      }
+      .detail-panel {
+        min-height: 320px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 10px;
+      }
+      .app {
+        border-radius: 18px;
+      }
+      .column {
+        min-width: 170px;
+      }
+      header .spacer {
+        flex-basis: 100%;
+        height: 0;
+      }
+      .search-wrapper input {
+        min-width: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="app-title">
+        Pipeline
+        <div class="app-title-badge">Recruiting Desk</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search by name, email, or role…"
+        />
+      </div>
+      <span class="tag-pill">
+        <span></span> Autosaves every change
+      </span>
+      <button class="btn btn-outline" id="editQuestionsBtn">
+        <span class="btn-icon">❓</span> Questions
+      </button>
+      <button class="btn btn-primary" id="addCandidateBtn">
+        <span class="btn-icon">＋</span> New candidate
+      </button>
+    </header>
+
+    <div class="main">
+      <div class="board" id="board">
+        <!-- Columns will be rendered here -->
+      </div>
+
+      <aside class="detail-panel" id="detailPanel">
+        <div class="detail-header">
+          <div class="detail-title">Candidate Detail</div>
+        </div>
+        <div class="detail-empty" id="detailEmpty">
+          <div class="detail-empty-icon">👤</div>
+          <div>Select a candidate to see their details and interview notes.</div>
+          <div class="footnote">
+            Tip: drag cards between columns to move stages.<br />
+            All changes save instantly in your browser.
+          </div>
+        </div>
+        <div class="detail-body hidden" id="detailBody">
+          <div class="section">
+            <div class="section-title">Overview</div>
+            <div class="candidate-header">
+              <div class="candidate-header-main">
+                <div class="candidate-header-name" id="detailName"></div>
+                <div class="candidate-header-sub" id="detailRole"></div>
+              </div>
+              <div class="status-badge">
+                <span class="status-dot"></span>
+                <select id="detailStatus" class="status-select">
+                  <option value="Applied">Applied</option>
+                  <option value="Contacted">Contacted</option>
+                  <option value="Interview">Interview</option>
+                  <option value="Hired">Hired</option>
+                  <option value="Disqualified">Disqualified</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Contact & Role</div>
+            <div class="grid-two">
+              <div class="field">
+                <label for="detailEmail">Email</label>
+                <input id="detailEmail" type="email" placeholder="email@example.com" />
+              </div>
+              <div class="field">
+                <label for="detailPhone">Phone</label>
+                <input id="detailPhone" type="tel" placeholder="(555) 555-5555" />
+              </div>
+              <div class="field">
+                <label for="detailRoleInput">Role applied</label>
+                <input id="detailRoleInput" type="text" placeholder="Shift Lead, FOH, etc." />
+              </div>
+              <div class="field">
+                <label for="detailAvailability">Availability</label>
+                <input
+                  id="detailAvailability"
+                  type="text"
+                  placeholder="E.g. Mon–Fri, 7a–3p"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="questions-toolbar">
+              <div class="section-title">Interview Questions</div>
+              <div>
+                <span class="badge-soft">Shared question set</span>
+              </div>
+            </div>
+            <div class="questions-list" id="questionsList"></div>
+            <div class="footnote">
+              Notes here are specific to this candidate. The question list is shared across all
+              candidates and can be edited via the “Questions” button at the top.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Add/Edit Candidate Modal -->
+  <div class="modal-backdrop hidden" id="candidateModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="candidateModalTitle">New candidate</div>
+        <button class="modal-close" id="closeCandidateModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="modalName">Full name</label>
+          <input id="modalName" type="text" placeholder="Jane Doe" />
+        </div>
+        <div class="grid-two">
+          <div class="field">
+            <label for="modalEmail">Email</label>
+            <input id="modalEmail" type="email" placeholder="email@example.com" />
+          </div>
+          <div class="field">
+            <label for="modalPhone">Phone</label>
+            <input id="modalPhone" type="tel" placeholder="(555) 555-5555" />
+          </div>
+        </div>
+        <div class="grid-two">
+          <div class="field">
+            <label for="modalRole">Role applied</label>
+            <input id="modalRole" type="text" placeholder="e.g. Morning FOH" />
+          </div>
+          <div class="field">
+            <label for="modalAvailability">Availability</label>
+            <input id="modalAvailability" type="text" placeholder="e.g. Mon–Fri, 6a–2p" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="modalStatus">Stage</label>
+          <select id="modalStatus">
+            <option value="Applied">Applied</option>
+            <option value="Contacted">Contacted</option>
+            <option value="Interview">Interview</option>
+            <option value="Hired">Hired</option>
+            <option value="Disqualified">Disqualified</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="cancelCandidateBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveCandidateBtn">
+          <span class="btn-icon">💾</span> Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Questions Modal -->
+  <div class="modal-backdrop hidden" id="questionsModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Interview Questions</div>
+        <button class="modal-close" id="closeQuestionsModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="questionsText">
+            One question per line. This list is shared across all candidates.
+          </label>
+          <textarea
+            id="questionsText"
+            rows="10"
+            placeholder="Why do you want to work here?&#10;Tell me about a time you handled a difficult customer."
+          ></textarea>
+        </div>
+        <div class="footnote">
+          Updating this list will not delete any existing notes — they’ll stay attached by question
+          position where possible.
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="cancelQuestionsBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveQuestionsBtn">
+          <span class="btn-icon">✅</span> Update questions
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Data + persistence ---------------------------------------------
+    const STORAGE_KEY = "recruiterPipelineApp_v1";
+
+    const DEFAULT_QUESTIONS = [
+      "Tell me about yourself.",
+      "Why do you want to work here?",
+      "Walk me through your relevant experience.",
+      "Tell me about a time you dealt with a difficult customer.",
+      "How do you handle fast-paced or stressful situations?",
+      "What does great hospitality look like to you?",
+      "Is there anything else you’d like me to know?"
+    ];
+
+    const STATUSES = ["Applied", "Contacted", "Interview", "Hired", "Disqualified"];
+
+    let state = {
+      candidates: [],
+      questions: DEFAULT_QUESTIONS.slice(),
+      selectedCandidateId: null,
+      search: ""
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          saveState(); // save defaults
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        // Basic sanity + fallback
+        state.candidates = Array.isArray(parsed.candidates) ? parsed.candidates : [];
+        state.questions = Array.isArray(parsed.questions) && parsed.questions.length
+          ? parsed.questions
+          : DEFAULT_QUESTIONS.slice();
+        state.selectedCandidateId = parsed.selectedCandidateId || null;
+        state.search = parsed.search || "";
+      } catch (e) {
+        console.error("Failed to load state, resetting:", e);
+        state = {
+          candidates: [],
+          questions: DEFAULT_QUESTIONS.slice(),
+          selectedCandidateId: null,
+          search: ""
+        };
+        saveState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function generateId() {
+      return "c_" + Math.random().toString(36).slice(2, 11);
+    }
+
+    function getCandidateById(id) {
+      return state.candidates.find(c => c.id === id) || null;
+    }
+
+    // --- Rendering board ------------------------------------------------
+    const boardEl = document.getElementById("board");
+
+    function createColumn(status) {
+      const column = document.createElement("div");
+      column.className = "column";
+      column.dataset.status = status;
+
+      const header = document.createElement("div");
+      header.className = "column-header";
+
+      const title = document.createElement("div");
+      title.className = "column-title";
+      title.textContent = status;
+
+      const count = document.createElement("div");
+      count.className = "column-count";
+      count.id = `count-${status}`;
+      count.textContent = "0";
+
+      header.appendChild(title);
+      header.appendChild(count);
+
+      const body = document.createElement("div");
+      body.className = "column-body";
+      body.dataset.status = status;
+      body.addEventListener("dragover", onColumnDragOver);
+      body.addEventListener("drop", onColumnDrop);
+      body.addEventListener("dragleave", onColumnDragLeave);
+
+      column.appendChild(header);
+      column.appendChild(body);
+      return column;
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      STATUSES.forEach(status => {
+        const column = createColumn(status);
+        boardEl.appendChild(column);
+      });
+
+      const searchTerm = state.search.trim().toLowerCase();
+
+      STATUSES.forEach(status => {
+        const candidatesForStatus = state.candidates.filter(c => c.status === status);
+        const body = boardEl.querySelector(`.column-body[data-status="${status}"]`);
+        let visibleCount = 0;
+
+        candidatesForStatus.forEach(candidate => {
+          const haystack = [
+            candidate.name || "",
+            candidate.email || "",
+            candidate.role || ""
+          ]
+            .join(" ")
+            .toLowerCase();
+
+          if (searchTerm && !haystack.includes(searchTerm)) {
+            return;
+          }
+
+          visibleCount++;
+
+          const card = document.createElement("div");
+          card.className = "candidate-card";
+          card.draggable = true;
+          card.dataset.id = candidate.id;
+
+          card.addEventListener("dragstart", onCardDragStart);
+          card.addEventListener("dragend", onCardDragEnd);
+          card.addEventListener("click", () => {
+            state.selectedCandidateId = candidate.id;
+            saveState();
+            renderDetail();
+          });
+
+          const main = document.createElement("div");
+          main.className = "candidate-main";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "candidate-name";
+          nameEl.textContent = candidate.name || "Unnamed candidate";
+
+          const roleEl = document.createElement("div");
+          roleEl.className = "candidate-role";
+          roleEl.textContent = candidate.role || "No role set";
+
+          main.appendChild(nameEl);
+          main.appendChild(roleEl);
+
+          const meta = document.createElement("div");
+          meta.className = "candidate-meta";
+
+          const chip = document.createElement("div");
+          chip.className = "candidate-chip";
+          const dot = document.createElement("span");
+          dot.className = "candidate-chip-dot";
+          const label = document.createElement("span");
+          label.textContent = candidate.availability || "No availability";
+          chip.appendChild(dot);
+          chip.appendChild(label);
+
+          const tag = document.createElement("div");
+          tag.className = "candidate-tag";
+          tag.textContent = candidate.email || "No email";
+
+          meta.appendChild(chip);
+          meta.appendChild(tag);
+
+          card.appendChild(main);
+          card.appendChild(meta);
+
+          body.appendChild(card);
+        });
+
+        const countEl = document.getElementById(`count-${status}`);
+        if (countEl) countEl.textContent = visibleCount.toString();
+
+        if (!visibleCount) {
+          body.classList.add("empty");
+        } else {
+          body.classList.remove("empty");
+        }
+      });
+    }
+
+    // --- Drag & drop ----------------------------------------------------
+    let dragCardId = null;
+
+    function onCardDragStart(e) {
+      dragCardId = e.target.dataset.id;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragCardId);
+      e.target.classList.add("dragging");
+      // highlight column
+    }
+
+    function onCardDragEnd(e) {
+      e.target.classList.remove("dragging");
+      dragCardId = null;
+      document
+        .querySelectorAll(".column")
+        .forEach(col => col.classList.remove("drop-target"));
+    }
+
+    function onColumnDragOver(e) {
+      e.preventDefault();
+      const column = e.currentTarget.closest(".column");
+      if (column) column.classList.add("drop-target");
+    }
+
+    function onColumnDragLeave(e) {
+      const column = e.currentTarget.closest(".column");
+      if (column) column.classList.remove("drop-target");
+    }
+
+    function onColumnDrop(e) {
+      e.preventDefault();
+      const status = e.currentTarget.dataset.status;
+      const cardId = dragCardId || e.dataTransfer.getData("text/plain");
+      if (!cardId || !status) return;
+
+      const candidate = getCandidateById(cardId);
+      if (!candidate) return;
+
+      candidate.status = status;
+      saveState();
+      renderBoard();
+      renderDetail(); // update status in detail if selected
+    }
+
+    // --- Detail panel ---------------------------------------------------
+    const detailPanel = document.getElementById("detailPanel");
+    const detailEmpty = document.getElementById("detailEmpty");
+    const detailBody = document.getElementById("detailBody");
+
+    const detailName = document.getElementById("detailName");
+    const detailRole = document.getElementById("detailRole");
+    const detailStatus = document.getElementById("detailStatus");
+    const detailEmail = document.getElementById("detailEmail");
+    const detailPhone = document.getElementById("detailPhone");
+    const detailRoleInput = document.getElementById("detailRoleInput");
+    const detailAvailability = document.getElementById("detailAvailability");
+    const questionsList = document.getElementById("questionsList");
+
+    function renderDetail() {
+      const candidate = getCandidateById(state.selectedCandidateId);
+
+      if (!candidate) {
+        detailEmpty.classList.remove("hidden");
+        detailBody.classList.add("hidden");
+        return;
+      }
+
+      detailEmpty.classList.add("hidden");
+      detailBody.classList.remove("hidden");
+
+      detailName.textContent = candidate.name || "Unnamed candidate";
+      detailRole.textContent = candidate.role || "Role not set";
+      detailStatus.value = candidate.status || "Applied";
+
+      detailEmail.value = candidate.email || "";
+      detailPhone.value = candidate.phone || "";
+      detailRoleInput.value = candidate.role || "";
+      detailAvailability.value = candidate.availability || "";
+
+      // Wire up changes (autosave)
+      detailStatus.onchange = () => {
+        candidate.status = detailStatus.value;
+        saveState();
+        renderBoard();
+      };
+      detailEmail.oninput = e => {
+        candidate.email = e.target.value;
+        saveState();
+        renderBoard();
+      };
+      detailPhone.oninput = e => {
+        candidate.phone = e.target.value;
+        saveState();
+      };
+      detailRoleInput.oninput = e => {
+        candidate.role = e.target.value;
+        detailRole.textContent = candidate.role || "Role not set";
+        saveState();
+        renderBoard();
+      };
+      detailAvailability.oninput = e => {
+        candidate.availability = e.target.value;
+        saveState();
+        renderBoard();
+      };
+
+      // Questions + notes
+      questionsList.innerHTML = "";
+      if (!candidate.notes || typeof candidate.notes !== "object") {
+        candidate.notes = {};
+      }
+
+      state.questions.forEach((question, idx) => {
+        const block = document.createElement("div");
+        block.className = "question-block";
+
+        const label = document.createElement("div");
+        label.className = "question-label";
+        const indexEl = document.createElement("span");
+        indexEl.className = "question-index";
+        indexEl.textContent = `Q${idx + 1}.`;
+        label.appendChild(indexEl);
+        label.appendChild(document.createTextNode(question || "(Blank question)"));
+
+        const textarea = document.createElement("textarea");
+        textarea.className = "question-note";
+        textarea.placeholder = "Your notes for this question…";
+        textarea.value = candidate.notes[idx] || "";
+
+        textarea.addEventListener("input", e => {
+          candidate.notes[idx] = e.target.value;
+          saveState();
+        });
+
+        block.appendChild(label);
+        block.appendChild(textarea);
+        questionsList.appendChild(block);
+      });
+    }
+
+    // --- Candidate modal ------------------------------------------------
+    const candidateModalBackdrop = document.getElementById("candidateModalBackdrop");
+    const candidateModalTitle = document.getElementById("candidateModalTitle");
+    const closeCandidateModalBtn = document.getElementById("closeCandidateModalBtn");
+    const addCandidateBtn = document.getElementById("addCandidateBtn");
+    const saveCandidateBtn = document.getElementById("saveCandidateBtn");
+    const cancelCandidateBtn = document.getElementById("cancelCandidateBtn");
+
+    const modalName = document.getElementById("modalName");
+    const modalEmail = document.getElementById("modalEmail");
+    const modalPhone = document.getElementById("modalPhone");
+    const modalRole = document.getElementById("modalRole");
+    const modalAvailability = document.getElementById("modalAvailability");
+    const modalStatus = document.getElementById("modalStatus");
+
+    let editingCandidateId = null;
+
+    function openCandidateModal(editId = null) {
+      editingCandidateId = editId;
+      if (editId) {
+        const c = getCandidateById(editId);
+        if (c) {
+          candidateModalTitle.textContent = "Edit candidate";
+          modalName.value = c.name || "";
+          modalEmail.value = c.email || "";
+          modalPhone.value = c.phone || "";
+          modalRole.value = c.role || "";
+          modalAvailability.value = c.availability || "";
+          modalStatus.value = c.status || "Applied";
+        }
+      } else {
+        candidateModalTitle.textContent = "New candidate";
+        modalName.value = "";
+        modalEmail.value = "";
+        modalPhone.value = "";
+        modalRole.value = "";
+        modalAvailability.value = "";
+        modalStatus.value = "Applied";
+      }
+      candidateModalBackdrop.classList.remove("hidden");
+    }
+
+    function closeCandidateModal() {
+      candidateModalBackdrop.classList.add("hidden");
+      editingCandidateId = null;
+    }
+
+    addCandidateBtn.addEventListener("click", () => openCandidateModal());
+
+    closeCandidateModalBtn.addEventListener("click", closeCandidateModal);
+    cancelCandidateBtn.addEventListener("click", closeCandidateModal);
+
+    candidateModalBackdrop.addEventListener("click", e => {
+      if (e.target === candidateModalBackdrop) {
+        closeCandidateModal();
+      }
+    });
+
+    saveCandidateBtn.addEventListener("click", () => {
+      const name = modalName.value.trim();
+      const email = modalEmail.value.trim();
+      const phone = modalPhone.value.trim();
+      const role = modalRole.value.trim();
+      const availability = modalAvailability.value.trim();
+      const status = modalStatus.value;
+
+      if (!name) {
+        alert("Please enter a name.");
+        return;
+      }
+
+      if (editingCandidateId) {
+        const c = getCandidateById(editingCandidateId);
+        if (!c) return;
+        c.name = name;
+        c.email = email;
+        c.phone = phone;
+        c.role = role;
+        c.availability = availability;
+        c.status = status;
+      } else {
+        const newCandidate = {
+          id: generateId(),
+          name,
+          email,
+          phone,
+          role,
+          availability,
+          status,
+          notes: {}
+        };
+        state.candidates.push(newCandidate);
+        state.selectedCandidateId = newCandidate.id;
+      }
+
+      saveState();
+      renderBoard();
+      renderDetail();
+      closeCandidateModal();
+    });
+
+    // --- Questions modal ------------------------------------------------
+    const questionsModalBackdrop = document.getElementById("questionsModalBackdrop");
+    const questionsText = document.getElementById("questionsText");
+    const editQuestionsBtn = document.getElementById("editQuestionsBtn");
+    const closeQuestionsModalBtn = document.getElementById("closeQuestionsModalBtn");
+    const cancelQuestionsBtn = document.getElementById("cancelQuestionsBtn");
+    const saveQuestionsBtn = document.getElementById("saveQuestionsBtn");
+
+    function openQuestionsModal() {
+      questionsText.value = state.questions.join("\n");
+      questionsModalBackdrop.classList.remove("hidden");
+    }
+
+    function closeQuestionsModal() {
+      questionsModalBackdrop.classList.add("hidden");
+    }
+
+    editQuestionsBtn.addEventListener("click", openQuestionsModal);
+    closeQuestionsModalBtn.addEventListener("click", closeQuestionsModal);
+    cancelQuestionsBtn.addEventListener("click", closeQuestionsModal);
+
+    questionsModalBackdrop.addEventListener("click", e => {
+      if (e.target === questionsModalBackdrop) {
+        closeQuestionsModal();
+      }
+    });
+
+    saveQuestionsBtn.addEventListener("click", () => {
+      const lines = questionsText.value
+        .split("\n")
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+      if (!lines.length) {
+        if (!confirm("You cleared all questions. Continue?")) return;
+      }
+      state.questions = lines.length ? lines : ["(No questions defined)"];
+      saveState();
+      renderDetail();
+      closeQuestionsModal();
+    });
+
+    // --- Search ---------------------------------------------------------
+    const searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", e => {
+      state.search = e.target.value;
+      saveState();
+      renderBoard();
+    });
+
+    // --- Init -----------------------------------------------------------
+    loadState();
+    searchInput.value = state.search || "";
+    renderBoard();
+    renderDetail();
+  </script>
+</body>
+</html>
